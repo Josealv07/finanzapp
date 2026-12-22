@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>Mis Finanzas</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="barra">
+    <button class="icono" id="mesAnterior" aria-label="Mes anterior">‹</button>
+    <h1 id="tituloMes">Mes</h1>
+    <button class="icono" id="mesSiguiente" aria-label="Mes siguiente">›</button>
+    <button class="chip-sync" id="chipSync" title="Sincronización">…</button>
+  </header>
+
+  <main>
+    <!-- Movimientos -->
+    <section id="vista-movimientos" class="vista activa">
+      <div class="resumen-mes">
+        <div><small>Ingresos</small><strong class="ingreso" id="totIngresos">$0</strong></div>
+        <div><small>Gastos</small><strong class="gasto" id="totGastos">$0</strong></div>
+        <div><small>Total</small><strong id="totBalance">$0</strong></div>
+      </div>
+      <input type="search" id="buscar" class="buscar" placeholder="Buscar por nota, categoría o cuenta">
+      <div id="listaMovimientos"></div>
+    </section>
+
+    <!-- Resumen -->
+    <section id="vista-resumen" class="vista">
+      <div class="segmento" id="segResumen">
+        <button data-tipo="gasto" class="activo">Gastos</button>
+        <button data-tipo="ingreso">Ingresos</button>
+      </div>
+      <div class="tarjeta">
+        <div class="fila-entre"><span>Total del mes</span><strong id="resTotal">$0</strong></div>
+        <div class="fila-entre tenue"><span>Mes anterior</span><span id="resAnterior">$0</span></div>
+      </div>
+      <div id="listaCategorias"></div>
+      <h3 class="subtitulo">Últimos 6 meses</h3>
+      <div id="graficoMeses" class="grafico-meses"></div>
+    </section>
+
+    <!-- Cuentas -->
+    <section id="vista-cuentas" class="vista">
+      <div class="tarjeta">
+        <div class="fila-entre"><span>Patrimonio</span><strong id="patrimonio">$0</strong></div>
+      </div>
+      <div id="listaCuentas"></div>
+      <button class="boton secundario ancho" id="nuevaCuenta">+ Nueva cuenta</button>
+    </section>
+
+    <!-- Ajustes -->
+    <section id="vista-ajustes" class="vista">
+      <h3 class="subtitulo">Google Sheet</h3>
+      <div class="tarjeta formulario">
+        <label>URL de la app web (Apps Script)
+          <input id="cfgUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+        </label>
+        <label>Token
+          <input id="cfgToken" type="text" placeholder="El que muestra configurar() en el Sheet" autocomplete="off">
+        </label>
+        <label>Hora del cierre del día
+          <select id="cfgHoraCierre"></select>
+        </label>
+        <div class="botones">
+          <button class="boton secundario" id="probarSync">Probar</button>
+          <button class="boton" id="guardarSync">Guardar</button>
+        </div>
+        <p class="tenue" id="estadoSync">Sin configurar.</p>
+        <div class="botones">
+          <button class="boton secundario" id="sincronizarAhora">Sincronizar ahora</button>
+          <button class="boton secundario" id="traerSheet">Traer del Sheet</button>
+        </div>
+      </div>
+
+      <h3 class="subtitulo">Categorías</h3>
+      <div class="segmento" id="segCategorias">
+        <button data-tipo="gasto" class="activo">Gastos</button>
+        <button data-tipo="ingreso">Ingresos</button>
+      </div>
+      <div id="listaEditCategorias" class="tarjeta"></div>
+      <button class="boton secundario ancho" id="nuevaCategoria">+ Nueva categoría</button>
+
+      <h3 class="subtitulo">Respaldo</h3>
+      <div class="tarjeta">
+        <div class="botones">
+          <button class="boton secundario" id="exportarCsv">Exportar CSV</button>
+          <button class="boton secundario" id="importarCsv">Importar CSV</button>
+        </div>
+        <input type="file" id="archivoCsv" accept=".csv,text/csv" hidden>
+        <p class="tenue" id="estadoAlmacen"></p>
+      </div>
+      <p class="tenue centro">Mis Finanzas · sin publicidad · v1</p>
+    </section>
+  </main>
+
+  <button class="fab" id="botonNuevo" aria-label="Nuevo movimiento">+</button>
+
+  <nav class="tabs">
+    <button data-vista="movimientos" class="activo"><span>☰</span>Diario</button>
+    <button data-vista="resumen"><span>◔</span>Resumen</button>
+    <button data-vista="cuentas"><span>▤</span>Cuentas</button>
+    <button data-vista="ajustes"><span>⚙</span>Ajustes</button>
+  </nav>
+
+  <!-- Formulario de movimiento -->
+  <dialog id="dlgMovimiento">
+    <form method="dialog" id="formMovimiento" class="formulario">
+      <div class="segmento" id="segTipo">
+        <button type="button" data-tipo="gasto" class="activo">Gasto</button>
+        <button type="button" data-tipo="ingreso">Ingreso</button>
+        <button type="button" data-tipo="transferencia">Transferencia</button>
+      </div>
+      <input id="fMonto" class="monto" inputmode="numeric" autocomplete="off" placeholder="$0" required>
+      <label>Fecha <input id="fFecha" type="date" required></label>
+      <label><span id="lblCuenta">Cuenta</span> <select id="fCuenta" required></select></label>
+      <label id="grpDestino" hidden>Hacia <select id="fDestino"></select></label>
+      <label id="grpCategoria">Categoría <select id="fCategoria"></select></label>
+      <label>Nota <input id="fNota" type="text" maxlength="200" placeholder="Opcional"></label>
+      <p class="error" id="fError"></p>
+      <div class="botones">
+        <button type="button" class="boton peligro" id="fEliminar" hidden>Eliminar</button>
+        <button type="button" class="boton secundario" id="fCancelar">Cancelar</button>
+        <button type="submit" class="boton" id="fGuardar">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Formulario de cuenta -->
+  <dialog id="dlgCuenta">
+    <form method="dialog" id="formCuenta" class="formulario">
+      <h3 id="tituloCuenta">Cuenta</h3>
+      <label>Nombre <input id="cNombre" type="text" maxlength="40" required></label>
+      <label>Tipo
+        <select id="cTipo">
+          <option value="efectivo">Efectivo</option>
+          <option value="banco">Banco</option>
+          <option value="ahorro">Ahorro</option>
+          <option value="tarjeta">Tarjeta de crédito</option>
+          <option value="inversion">Inversión</option>
+          <option value="otro">Otro</option>
+        </select>
+      </label>
+      <label>Saldo inicial <input id="cSaldo" inputmode="numeric" autocomplete="off" placeholder="$0"></label>
+      <p class="tenue">En tarjetas de crédito escribe la deuda inicial con signo menos.</p>
+      <p class="error" id="cError"></p>
+      <div class="botones">
+        <button type="button" class="boton peligro" id="cEliminar" hidden>Eliminar</button>
+        <button type="button" class="boton secundario" id="cCancelar">Cancelar</button>
+        <button type="submit" class="boton">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="aviso" class="aviso" role="status"></div>
+
+  <script src="db.js"></script>
+  <script src="sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
