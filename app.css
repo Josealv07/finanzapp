@@ -160,3 +160,26 @@ dialog h3 { margin: 0 0 .5rem; }
 
 /* Lo que tiene el atributo hidden no se muestra, aunque otra regla le ponga display. */
 [hidden] { display: none !important; }
+
+/* Saldo general del inicio y selector de cuenta */
+.saldo-general {
+  display: block; width: 100%; text-align: center; border: 0; margin-bottom: .6rem;
+  background: var(--superficie); border-radius: 12px; padding: .7rem .8rem; box-shadow: var(--sombra); position: relative;
+}
+.saldo-general small { display: block; color: var(--tenue); font-size: .8rem; }
+.saldo-general strong { font-size: 1.6rem; }
+.saldo-general .flecha { position: absolute; right: .9rem; top: 50%; transform: translateY(-50%); color: var(--tenue); }
+.formulario label.check { display: flex; align-items: center; gap: .6rem; color: var(--texto); font-size: .95rem; margin: .75rem 0 .25rem; }
+.formulario label.check input { width: auto; margin: 0; transform: scale(1.3); }
+.lista-sel { margin-top: .5rem; }
+.opcion-cuenta {
+  display: flex; align-items: center; gap: .75rem; width: 100%; text-align: left;
+  border: 0; border-top: 1px solid var(--borde); background: none; padding: .6rem .2rem;
+}
+.opcion-cuenta:first-child { border-top: 0; }
+.opcion-cuenta .radio { width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 2px solid var(--tenue); flex: none; }
+.opcion-cuenta.activa .radio { border-color: var(--marca); background: radial-gradient(var(--marca) 45%, transparent 50%); }
+.opcion-cuenta .info { flex: 1; min-width: 0; }
+.opcion-cuenta .info b { display: block; }
+.opcion-cuenta .info span { font-size: .85rem; color: var(--tenue); }
+.fuera { font-size: .75rem; color: var(--tenue); }

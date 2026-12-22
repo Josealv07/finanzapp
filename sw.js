@@ -1,6 +1,6 @@
 // Service worker: funciona sin internet y sincroniza en segundo plano.
 // Cambia VERSION cada vez que publiques cambios para que el celular los descargue.
-const VERSION = 'finanzas-v2';
+const VERSION = 'finanzas-v3';
 const ARCHIVOS = [
   './',
   './index.html',

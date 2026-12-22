@@ -21,6 +21,11 @@
   <main>
     <!-- Movimientos -->
     <section id="vista-movimientos" class="vista activa">
+      <button class="saldo-general" id="botonSaldo" aria-label="Elegir cuenta">
+        <small id="saldoEtiqueta">Saldo general</small>
+        <strong id="saldoValor">$0</strong>
+        <span class="flecha">▾</span>
+      </button>
       <div class="resumen-mes">
         <div><small>Ingresos</small><strong class="ingreso" id="totIngresos">$0</strong></div>
         <div><small>Gastos</small><strong class="gasto" id="totGastos">$0</strong></div>
@@ -48,7 +53,8 @@
     <!-- Cuentas -->
     <section id="vista-cuentas" class="vista">
       <div class="tarjeta">
-        <div class="fila-entre"><span>Patrimonio</span><strong id="patrimonio">$0</strong></div>
+        <div class="fila-entre"><span>Saldo general</span><strong id="patrimonio">$0</strong></div>
+        <div class="fila-entre tenue" id="filaTodas" hidden><span>Con todas las cuentas</span><span id="patrimonioTodas">$0</span></div>
       </div>
       <div id="listaCuentas"></div>
       <button class="boton secundario ancho" id="nuevaCuenta">+ Nueva cuenta</button>
@@ -148,11 +154,24 @@
       </label>
       <label>Saldo inicial <input id="cSaldo" inputmode="numeric" autocomplete="off" placeholder="$0"></label>
       <p class="tenue">En tarjetas de crédito escribe la deuda inicial con signo menos.</p>
+      <label class="check"><input id="cEnTotal" type="checkbox" checked> Incluir en el saldo general</label>
       <p class="error" id="cError"></p>
       <div class="botones">
         <button type="button" class="boton peligro" id="cEliminar" hidden>Eliminar</button>
         <button type="button" class="boton secundario" id="cCancelar">Cancelar</button>
         <button type="submit" class="boton">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Selector de cuenta del inicio -->
+  <dialog id="dlgSelCuenta">
+    <form method="dialog" class="formulario">
+      <h3>Seleccione una cuenta</h3>
+      <label class="check"><input id="selOcultar" type="checkbox"> Ocultar saldo en la pantalla de inicio</label>
+      <div id="listaSelCuenta" class="lista-sel"></div>
+      <div class="botones">
+        <button type="button" class="boton secundario" id="selCancelar">Cancelar</button>
       </div>
     </form>
   </dialog>

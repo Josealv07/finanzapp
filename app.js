@@ -33,6 +33,8 @@ const estado = {
   editando: null,
   tipoForm: 'gasto',
   cuentaEditando: null,
+  cuentaVista: null, // null = todas (saldo general)
+  ocultarSaldo: false,
   sincronizando: false,
 };
 
@@ -81,6 +83,13 @@ function totales(lista) {
   }
   return { ingresos, gastos, balance: ingresos - gastos };
 }
+function enTotal(c) { return c.enTotal !== false; }
+function saldoGeneral() {
+  return estado.cuentas.filter(enTotal).reduce((s, c) => s + saldoCuenta(c.nombre), 0);
+}
+function saldoTodas() {
+  return estado.cuentas.reduce((s, c) => s + saldoCuenta(c.nombre), 0);
+}
 function saldoCuenta(nombre) {
   const c = estado.cuentas.find((x) => x.nombre === nombre);
   let s = c ? Number(c.saldoInicial) || 0 : 0;
@@ -110,6 +119,8 @@ async function cargar() {
     await DB.ponerConfig('configPendiente', true);
   }
   estado.movimientos = await DB.todos('movimientos');
+  estado.cuentaVista = await DB.config('cuentaVista', null);
+  estado.ocultarSaldo = await DB.config('ocultarSaldo', false);
 }
 
 async function guardarConfig() {
@@ -161,8 +172,23 @@ function itemHTML(m) {
   </button>`;
 }
 
+function renderSaldoInicio() {
+  const cv = estado.cuentaVista;
+  if (cv && !estado.cuentas.some((c) => c.nombre === cv)) estado.cuentaVista = null;
+  const valor = estado.cuentaVista ? saldoCuenta(estado.cuentaVista) : saldoGeneral();
+  $('#saldoEtiqueta').textContent = estado.cuentaVista || 'Saldo general';
+  $('#saldoValor').textContent = estado.ocultarSaldo ? '$ ••••••' : dinero(valor);
+  $('#saldoValor').className = !estado.ocultarSaldo && valor < 0 ? 'gasto' : '';
+}
+
+function deLaVista(lista) {
+  const cv = estado.cuentaVista;
+  return cv ? lista.filter((m) => m.cuenta === cv || m.cuentaDestino === cv) : lista;
+}
+
 function renderMovimientos() {
-  const lista = delMes(estado.mes);
+  renderSaldoInicio();
+  const lista = deLaVista(delMes(estado.mes));
   const t = totales(lista);
   $('#totIngresos').textContent = dinero(t.ingresos);
   $('#totGastos').textContent = dinero(t.gastos);
@@ -226,17 +252,39 @@ function renderResumen() {
 }
 
 function renderCuentas() {
-  let total = 0;
   const html = estado.cuentas.map((c, i) => {
     const s = saldoCuenta(c.nombre);
-    total += s;
     return `<button class="item" data-cuenta="${i}">
       <span class="punto" style="background:${colorDe(c.nombre)}">${esc(c.nombre.charAt(0).toUpperCase())}</span>
-      <span class="info"><b>${esc(c.nombre)}</b><span>${esc(c.tipo)}</span></span>
+      <span class="info"><b>${esc(c.nombre)}</b><span>${esc(c.tipo)}${enTotal(c) ? '' : ' · ⊘ fuera del saldo general'}</span></span>
       <span class="valor ${s < 0 ? 'gasto' : ''}">${esc(dinero(s))}</span></button>`;
   }).join('');
   $('#listaCuentas').innerHTML = `<div class="lista">${html || '<p class="vacio">Sin cuentas.</p>'}</div>`;
-  $('#patrimonio').textContent = dinero(total);
+  $('#patrimonio').textContent = dinero(saldoGeneral());
+  const hayFuera = estado.cuentas.some((c) => !enTotal(c));
+  $('#filaTodas').hidden = !hayFuera;
+  $('#patrimonioTodas').textContent = dinero(saldoTodas());
+}
+
+// ---------- selector de cuenta del inicio ----------
+function abrirSelectorCuenta() {
+  const opciones = [{ nombre: null, titulo: 'Total', valor: saldoGeneral(), nota: '' }]
+    .concat(estado.cuentas.map((c) => ({
+      nombre: c.nombre, titulo: c.nombre, valor: saldoCuenta(c.nombre), nota: enTotal(c) ? '' : ' · fuera del total',
+    })));
+  $('#listaSelCuenta').innerHTML = opciones.map((o, i) => `<button type="button" class="opcion-cuenta ${o.nombre === estado.cuentaVista ? 'activa' : ''}" data-opcion="${i}">
+      <span class="radio"></span>
+      <span class="info"><b>${esc(o.titulo)}</b><span>${esc(dinero(o.valor))}${esc(o.nota)}</span></span></button>`).join('');
+  $('#listaSelCuenta').onclick = async (e) => {
+    const b = e.target.closest('[data-opcion]');
+    if (!b) return;
+    estado.cuentaVista = opciones[Number(b.dataset.opcion)].nombre;
+    await DB.ponerConfig('cuentaVista', estado.cuentaVista);
+    $('#dlgSelCuenta').close();
+    render();
+  };
+  $('#selOcultar').checked = estado.ocultarSaldo;
+  $('#dlgSelCuenta').showModal();
 }
 
 async function renderAjustes() {
@@ -363,6 +411,7 @@ function abrirCuenta(i) {
   $('#tituloCuenta').textContent = c ? 'Editar cuenta' : 'Nueva cuenta';
   $('#cNombre').value = c ? c.nombre : '';
   $('#cTipo').value = c ? c.tipo : 'banco';
+  $('#cEnTotal').checked = c ? enTotal(c) : true;
   $('#cSaldo').value = c && c.saldoInicial ? (c.saldoInicial < 0 ? '-' : '') + '$' + Math.abs(c.saldoInicial).toLocaleString('es-CO') : '';
   $('#cEliminar').hidden = !c;
   $('#cError').textContent = '';
@@ -391,11 +440,14 @@ async function enviarCuenta(ev) {
   if (estado.cuentas.some((c, j) => j !== i && c.nombre.toLowerCase() === nombre.toLowerCase())) {
     $('#cError').textContent = 'Ya existe una cuenta con ese nombre.'; return;
   }
-  const datos = { nombre, tipo: $('#cTipo').value, saldoInicial: leerMonto($('#cSaldo').value) };
+  const datos = { nombre, tipo: $('#cTipo').value, saldoInicial: leerMonto($('#cSaldo').value), enTotal: $('#cEnTotal').checked };
   if (i == null) estado.cuentas.push(datos);
   else {
     const viejo = estado.cuentas[i].nombre;
-    if (viejo !== nombre) await renombrarEnMovimientos('cuenta', viejo, nombre);
+    if (viejo !== nombre) {
+      await renombrarEnMovimientos('cuenta', viejo, nombre);
+      if (estado.cuentaVista === viejo) { estado.cuentaVista = nombre; await DB.ponerConfig('cuentaVista', nombre); }
+    }
     estado.cuentas[i] = datos;
   }
   await guardarConfig();
@@ -568,7 +620,7 @@ async function importarCsv(archivo) {
   const ahora = new Date().toISOString();
   for (const m of movimientos) { m.pendiente = 1; m.actualizado = m.actualizado || ahora; }
   await DB.guardarVarios('movimientos', movimientos);
-  for (const c of nuevasCuentas) if (!estado.cuentas.some((x) => x.nombre === c)) estado.cuentas.push({ nombre: c, tipo: 'otro', saldoInicial: 0 });
+  for (const c of nuevasCuentas) if (!estado.cuentas.some((x) => x.nombre === c)) estado.cuentas.push({ nombre: c, tipo: 'otro', saldoInicial: 0, enTotal: true });
   for (const tipo of ['gasto', 'ingreso']) {
     for (const c of nuevasCategorias[tipo]) if (!estado.categorias[tipo].includes(c)) estado.categorias[tipo].push(c);
   }
@@ -592,6 +644,13 @@ function conectarEventos() {
   $('#mesAnterior').addEventListener('click', () => { estado.mes = sumarMes(estado.mes, -1); render(); });
   $('#mesSiguiente').addEventListener('click', () => { estado.mes = sumarMes(estado.mes, 1); render(); });
   $('#chipSync').addEventListener('click', () => ejecutarSync('manual'));
+  $('#botonSaldo').addEventListener('click', abrirSelectorCuenta);
+  $('#selCancelar').addEventListener('click', () => $('#dlgSelCuenta').close());
+  $('#selOcultar').addEventListener('change', async (e) => {
+    estado.ocultarSaldo = e.target.checked;
+    await DB.ponerConfig('ocultarSaldo', estado.ocultarSaldo);
+    renderSaldoInicio();
+  });
   $('#buscar').addEventListener('input', renderMovimientos);
   $('#botonNuevo').addEventListener('click', () => (estado.vista === 'cuentas' ? abrirCuenta(null) : abrirFormulario(null)));
   $('#listaMovimientos').addEventListener('click', (e) => {
