@@ -1,0 +1,71 @@
+# Sube apps-script/ al proyecto de Apps Script del Sheet "Mis Finanzas"
+# y actualiza el despliegue existente, así la URL /exec no cambia.
+#
+# Secretos del repo (Settings > Secrets and variables > Actions):
+#   CLASPRC_JSON   contenido de ~/.clasprc.json después de "clasp login" (clasp 2.4.2)
+#   SCRIPT_ID      ID del script (Apps Script > Configuración del proyecto)
+#   DEPLOYMENT_ID  ID del despliegue de la app web (lo que va entre /s/ y /exec en la URL)
+name: Desplegar Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps-script/**'
+      - '.github/workflows/apps-script.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: apps-script
+  cancel-in-progress: false
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar clasp
+        run: npm install -g @google/clasp@2.4.2
+
+      - name: Revisar secretos
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          faltan=""
+          [ -z "$CLASPRC_JSON" ] && faltan="$faltan CLASPRC_JSON"
+          [ -z "$SCRIPT_ID" ] && faltan="$faltan SCRIPT_ID"
+          [ -z "$DEPLOYMENT_ID" ] && faltan="$faltan DEPLOYMENT_ID"
+          if [ -n "$faltan" ]; then
+            echo "::error::Faltan secretos del repo:$faltan"
+            exit 1
+          fi
+
+      - name: Preparar credenciales
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: |
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          chmod 600 "$HOME/.clasprc.json"
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > apps-script/.clasp.json
+
+      - name: Subir código
+        working-directory: apps-script
+        run: clasp push --force
+
+      - name: Actualizar el despliegue (misma URL)
+        working-directory: apps-script
+        env:
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "GitHub ${GITHUB_SHA::7}"
+
+      - name: Borrar credenciales
+        if: always()
+        run: rm -f "$HOME/.clasprc.json" apps-script/.clasp.json
