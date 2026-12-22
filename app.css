@@ -157,3 +157,6 @@ dialog h3 { margin: 0 0 .5rem; }
 .edit-cat:first-child { border-top: 0; }
 .edit-cat span { flex: 1; }
 .edit-cat button { border: 0; background: none; color: var(--tenue); padding: .25rem .4rem; }
+
+/* Lo que tiene el atributo hidden no se muestra, aunque otra regla le ponga display. */
+[hidden] { display: none !important; }
