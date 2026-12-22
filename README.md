@@ -11,7 +11,7 @@ con el workflow `.github/workflows/apps-script.yml`.
 Configuración (una vez):
 
 1. Activa la API de Apps Script en https://script.google.com/home/usersettings
-2. En tu computador: `npm install -g @google/clasp@2.4.2` y luego `clasp login`.
+2. En tu computador: `npm install -g @google/clasp` y luego `clasp login` (sirve la versión 2 o 3).
 3. En GitHub, Settings > Secrets and variables > Actions, crea:
    - `CLASPRC_JSON`: todo el contenido del archivo `.clasprc.json` de tu carpeta de usuario.
    - `SCRIPT_ID`: Apps Script > Configuración del proyecto > ID de secuencia de comandos.

@@ -2,7 +2,7 @@
 # y actualiza el despliegue existente, así la URL /exec no cambia.
 #
 # Secretos del repo (Settings > Secrets and variables > Actions):
-#   CLASPRC_JSON   contenido de ~/.clasprc.json después de "clasp login" (clasp 2.4.2)
+#   CLASPRC_JSON   contenido de ~/.clasprc.json después de "clasp login" (sirve el de clasp 2 o 3)
 #   SCRIPT_ID      ID del script (Apps Script > Configuración del proyecto)
 #   DEPLOYMENT_ID  ID del despliegue de la app web (lo que va entre /s/ y /exec en la URL)
 name: Desplegar Apps Script
@@ -13,6 +13,7 @@ on:
     paths:
       - 'apps-script/**'
       - '.github/workflows/apps-script.yml'
+      - '.github/scripts/clasprc.js'
   workflow_dispatch:
 
 concurrency:
@@ -52,8 +53,7 @@ jobs:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
           SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
         run: |
-          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
-          chmod 600 "$HOME/.clasprc.json"
+          node .github/scripts/clasprc.js
           printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > apps-script/.clasp.json
 
       - name: Subir código
